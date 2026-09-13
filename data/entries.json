@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "palette-card",
+      "type": "tool",
+      "title": "照片色卡",
+      "description": "從照片取出代表色, 排成可以存下來的明信片",
+      "path": "content/tools/palette-card.md",
+      "category": "design",
+      "tags": [
+        "image"
+      ],
+      "tools": [
+        "palette-card"
+      ],
+      "publishedDate": "2026/09/13",
+      "updatedDate": "2026/09/13",
+      "readingMinutes": 1
+    },
+    {
       "id": "md2docs",
       "type": "tool",
       "title": "MD2DOCS",
@@ -14,7 +31,7 @@
         "md2docs"
       ],
       "publishedDate": "2026/09/12",
-      "updatedDate": "2026/09/12",
+      "updatedDate": "2026/09/13",
       "readingMinutes": 3
     },
     {
@@ -96,7 +113,7 @@
         "meta"
       ],
       "publishedDate": "2026/08/19",
-      "updatedDate": "2026/09/12",
+      "updatedDate": "2026/09/13",
       "readingMinutes": 5
     },
     {

@@ -1,0 +1,208 @@
+/* js/tools/palette-card/palette-card.css — 照片色卡明信片。 */
+
+.pc-file { display: none; }
+
+/* ---------- 放照片的地方 ---------- */
+
+.pc-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 168px;
+  padding: 24px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--card-bg-alt);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.pc-drop[hidden] { display: none; }
+.pc-drop:hover { border-color: var(--primary); background: var(--surface-selected); }
+.pc-drop:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+.pc-drop-title { font-size: var(--text-body); font-weight: 600; }
+.pc-drop-hint { font-size: var(--text-supporting); color: var(--text-dim); text-align: center; }
+
+/* 拖到工具上時整塊亮起來, 讓人知道放開會有事發生。 */
+.is-dropping .pc-drop { border-color: var(--primary); background: var(--surface-selected); }
+.is-dropping .pc-stage { outline: 2px dashed var(--primary); outline-offset: 4px; }
+
+/* ---------- 版面: 左預覽、右控制 ---------- */
+
+/* 用 container 而不是 @media: 這個工具住在文章欄裡, 欄寬會隨側邊欄收合而變,
+   看視窗寬度會判斷錯 —— 視窗 1280px 的時候這一欄其實只有 626px。 */
+.pc-board { container-type: inline-size; }
+
+.pc-shell {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  --pc-max-h: min(380px, 44vh);
+  --pc-max-h: min(380px, 44svh);
+}
+
+.pc-preview,
+.pc-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 每組選項固定等分可用寬度，避免「自動」這類短文字被 flex 壓成直排。 */
+.pc-controls .tool-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+}
+.pc-controls .tool-seg {
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+.pc-controls .pc-background-picker .tool-seg {
+  width: 100%;
+  padding-inline: 2px;
+  line-height: 1.5;
+  text-align: center;
+  writing-mode: horizontal-tb;
+}
+
+/* 預覽釘在上面: 捲到下面改設定時, 結果一直留在畫面上。
+   底色是必要的 —— 控制項會從它後面捲過去。 */
+.pc-preview {
+  position: sticky;
+  top: var(--pc-stick, 8px);
+  z-index: 1;
+  /* 預先保留畫布、色碼與操作列的完整空間。上傳前後只替換內容，
+     不讓整個工具和後面的文章跟著上下位移。 */
+  height: calc(var(--pc-max-h) + 170px);
+  background: var(--cffy-theme-surface-a0);
+  padding-bottom: 10px;
+}
+
+.pc-preview > .pc-drop:only-of-type,
+.pc-preview > .pc-drop:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 小標不再是 .tool-panel 的第一個孩子, 那條分隔線要自己收掉。 */
+.pc-controls > .tool-subhead:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+@container (min-width: 520px) {
+  .pc-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    --pc-max-h: min(520px, 62vh);
+    --pc-max-h: min(520px, 62svh);
+  }
+  /* 欄位變窄一半, 換行門檻要跟著降, 不然每一列都會拆成上下兩行。 */
+  .pc-controls .tool-row { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); }
+}
+
+/* ---------- 預覽 ---------- */
+
+.pc-stage {
+  display: grid;
+  place-items: center;
+  height: var(--pc-max-h);
+  min-width: 0;
+}
+.pc-stage[hidden] { display: none; }
+
+/* canvas 的像素尺寸就是輸出尺寸, 這裡只是把它縮起來看。 */
+.pc-canvas {
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- 色碼 ---------- */
+
+.pc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pc-chips:empty { display: none; }
+
+.pc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg-alt);
+  font-family: var(--font-mono);
+  font-size: var(--text-supporting);
+  color: var(--text);
+  cursor: pointer;
+}
+.pc-chip:hover { border-color: var(--border); }
+.pc-chip:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+.pc-chip-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  /* 淺色圓在深底上要有一圈邊才看得出邊界。 */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 560px) {
+  .pc-drop { min-height: 132px; }
+}
+
+/* ---------- 直接拖 ---------- */
+
+.pc-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-height: 100%;
+  max-width: 100%;
+}
+
+/*
+ * 兩張 canvas 必須算出一模一樣的大小, 吸附線才會剛好疊在卡片上。
+ * 它們的像素尺寸相同（JS 保證）, 所以只要給同一組限制, 結果就會相同 ——
+ * 比讓外框 fit-content 再讓線 inset:0 可靠, 那樣會變成循環依賴。
+ */
+.pc-canvas,
+.pc-guides {
+  display: block;
+  max-width: 100%;
+  max-height: var(--pc-max-h);
+  width: auto;
+  height: auto;
+}
+
+/* 吸附線畫在另一層, 匯出的只有卡片那一張。 */
+.pc-guides {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* touch-action: none 才收得到觸控的拖曳, 否則瀏覽器會把它當成捲動。 */
+.pc-canvas {
+  cursor: move;
+  touch-action: none;
+}
+.pc-canvas.is-over-panel { cursor: grab; }
+.pc-canvas.is-dragging { cursor: grabbing; }
