@@ -124,6 +124,13 @@
       "group":"learn",
       "desc":"軌島 · 台灣鐵道即時軌跡",
       "tags": ["鐵路", "即時"]
+    },
+    {
+      "name": "W2E",
+      "url": "https://alanwu-9582.github.io/WhatToEat/",
+      "group": "learn",
+      "desc": "What2Eat, 決定等等吃啥。",
+      "tags": ["生活", "決策"]
     }
   ]
 }
