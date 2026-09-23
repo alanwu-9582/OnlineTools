@@ -14,7 +14,7 @@
 // 都要記得把版本號往上加。現在版本號是檔案內容的雜湊, 改了就自動換。
 
 /* build:precache:start */
-const CACHE_VERSION = "onlinetools-4e79fde40ed3";
+const CACHE_VERSION = "onlinetools-a67de234f979";
 const SHELL = [
   "./",
   "index.html",
@@ -57,11 +57,6 @@ const SHELL = [
   "js/tools/md2docs/meta.js",
   "js/tools/md2docs/paper.js",
   "js/tools/md2docs/templates.js",
-  "js/tools/palette-card/blur.js",
-  "js/tools/palette-card/card.js",
-  "js/tools/palette-card/index.js",
-  "js/tools/palette-card/palette-card.css",
-  "js/tools/palette-card/palette.js",
   "js/tools/paper-bag/assembly.js",
   "js/tools/paper-bag/fold-model.js",
   "js/tools/paper-bag/fold-view.js",
