@@ -54,13 +54,16 @@ export async function mountPage({ params }) {
     document.title = `${doc.title} · ${site.title || "OnlineTools"}`;
     renderHeader(header, doc, config);
 
-    // 函式庫與 Markdown 原始檔同時抓。CDN 被擋或離線時, 內容還是得送到讀者眼前, 
-    // 所以退而顯示未排版的原始文字, 而不是整片空白。
-    const [libs, md] = await Promise.all([
-      loadMarkdownLibs().then(() => true, (err) => { console.warn(err); return false; }),
-      loadText(doc.path),
-    ]);
+    // marked 每一頁都要, 跟原始檔同時開始抓。其餘的等看過內容再決定 ——
+    // 站上多數頁面沒有數學式也沒有流程圖, 而 mermaid 一個就超過 1 MB,
+    // 無條件載進來只是讓內容晚一點出現。
+    const warm = loadMarkdownLibs({ code: false, math: false, diagram: false }).catch(() => {});
+    const md = await loadText(doc.path);
     const source = stripFrontmatterComments(md);
+
+    // CDN 被擋或離線時, 內容還是得送到讀者眼前, 所以退而顯示未排版的原始文字。
+    await warm;
+    const libs = await loadMarkdownLibs(source).then(() => true, (err) => { console.warn(err); return false; });
 
     if (!libs) {
       content.innerHTML =
@@ -258,14 +261,24 @@ function trackReadingProgress(content) {
   if (!bar || !content) return null;
   const fill = bar.firstElementChild;
 
-  const update = () => {
+  let queued = false;
+  const measure = () => {
+    queued = false;
     const rect = content.getBoundingClientRect();
     const total = rect.height - window.innerHeight;
     const done = total > 0 ? (-rect.top) / total : 1;
     fill.style.transform = `scaleX(${Math.min(1, Math.max(0, done))})`;
   };
 
-  update();
+  // 捲動事件一秒可以來上百次, 每次都量一次版面就是每次都逼瀏覽器重算排版,
+  // 而畫面一秒最多也只更新六十次。併到下一個影格, 一個影格只量一次。
+  const update = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(measure);
+  };
+
+  measure();
   window.addEventListener("scroll", update, { passive: true });
   window.addEventListener("resize", update);
   return () => {

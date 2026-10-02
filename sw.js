@@ -14,7 +14,7 @@
 // 都要記得把版本號往上加。現在版本號是檔案內容的雜湊, 改了就自動換。
 
 /* build:precache:start */
-const CACHE_VERSION = "onlinetools-a67de234f979";
+const CACHE_VERSION = "onlinetools-d7761218c63b";
 const SHELL = [
   "./",
   "index.html",
@@ -37,6 +37,10 @@ const SHELL = [
   "js/pages/links.js",
   "js/pages/not-found.js",
   "js/services/data-service.js",
+  "js/tools/framing/camera.js",
+  "js/tools/framing/framing.css",
+  "js/tools/framing/guides.js",
+  "js/tools/framing/index.js",
   "js/tools/ig-template/bundle.js",
   "js/tools/ig-template/color.js",
   "js/tools/ig-template/editor.js",
@@ -98,8 +102,10 @@ const SHELL = [
   "assets/icons/check.svg",
   "assets/icons/chevron-left.svg",
   "assets/icons/copy.svg",
+  "assets/icons/expand.svg",
   "assets/icons/external.svg",
   "assets/icons/filter.svg",
+  "assets/icons/flip.svg",
   "assets/icons/grid.svg",
   "assets/icons/home.svg",
   "assets/icons/info.svg",
@@ -108,6 +114,7 @@ const SHELL = [
   "assets/icons/menu.svg",
   "assets/icons/pause.svg",
   "assets/icons/play.svg",
+  "assets/icons/rotate.svg",
   "assets/icons/search.svg",
   "assets/icons/tool.svg",
   "assets/icons/x.svg",

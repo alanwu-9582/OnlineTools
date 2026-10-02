@@ -68,7 +68,7 @@ export function mount(host, { options = {} } = {}) {
   host.appendChild(panel(
     source,
     el("div", { class: "tool-convert-list" }, ...Object.values(outs)),
-    note("字元數是用 Array.from 數的, 所以 emoji 與罕用字這種佔兩個 UTF-16 單位的字元只算一個。"),
+    note("emoji 與罕用字算一個字元, 不是兩個。"),
   ));
 
   update();

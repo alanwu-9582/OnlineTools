@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "id": "framing",
+      "type": "tool",
+      "title": "構圖相機",
+      "description": "把構圖參考線疊在即時畫面上, 選好比例直接拍",
+      "path": "content/tools/framing.md",
+      "category": "design",
+      "tags": [
+        "image"
+      ],
+      "tools": [
+        "framing"
+      ],
+      "publishedDate": "2026/10/02",
+      "updatedDate": "2026/10/02",
+      "readingMinutes": 1
+    },
+    {
       "id": "md2docs",
       "type": "tool",
       "title": "MD2DOCS",

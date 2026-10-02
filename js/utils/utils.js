@@ -4,6 +4,7 @@
 const ICON_NAMES = new Set([
   "home", "book", "search", "filter", "x", "alert", "check", "info", "link", "copy",
   "arrow-right", "external", "tool", "grid", "play", "pause", "lock",
+  "expand", "flip", "rotate", "chevron-left",
 ]);
 
 /** 以獨立 SVG 檔作為遮罩，讓圖示沿用文字顏色。未知名稱回傳空字串。 */

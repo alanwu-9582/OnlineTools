@@ -248,7 +248,7 @@ export function mount(host) {
     transferList,
     info,
     actions(copyResult, reset),
-    note("轉帳筆數用貪婪法壓到「欠最多的先還給該收最多的」, 人數 N 最多 N−1 筆。嚴格的最少筆數是 NP-hard, 這裡不保證絕對最少, 但實務上幾乎都是最好的解。"),
+    note("N 個人最多 N−1 筆。最少筆數問題是 NP-hard, 這裡用貪婪法, 不保證絕對最少。"),
   ));
 
   renderAll();

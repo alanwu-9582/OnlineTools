@@ -223,7 +223,14 @@ export function createEditor({ bundle, onRender, onNotify }) {
   }
   const resizeObserver = new ResizeObserver(syncScale);
   resizeObserver.observe(stage);
-  const onViewportChange = () => { if (selectedId) placeToolbar(); };
+  // 併到影格去做: 這是 capture 階段的監聽, 頁面裡任何一個容器捲動都會叫到它,
+  // 而 placeToolbar() 要量版面 —— 每個事件都量一次會在捲動時卡頓。
+  let toolbarQueued = false;
+  const onViewportChange = () => {
+    if (!selectedId || toolbarQueued) return;
+    toolbarQueued = true;
+    requestAnimationFrame(() => { toolbarQueued = false; if (selectedId) placeToolbar(); });
+  };
   window.addEventListener("resize", onViewportChange);
   // capture 才能在頁面內任一捲動容器移動時同步, 而不只監聽 window 本身。
   window.addEventListener("scroll", onViewportChange, true);

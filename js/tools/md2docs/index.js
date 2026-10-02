@@ -646,7 +646,7 @@ export async function mount(host) {
 
   const templateNote = el("p", { class: "tool-note" });
   const templatePane = el("div", { class: "md2-pane", hidden: true },
-    note("改完即時套用。數值超出範圍會自動夾回, 不會整份壞掉。"),
+    note("數值超出範圍會自動夾回, 不會整份壞掉。"),
     jsonBox,
     actions(
       button("套用成自訂模板", {

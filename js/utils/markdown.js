@@ -19,8 +19,6 @@ const CDN = {
   mermaid: "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js",
 };
 
-let libsPromise = null;
-
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[data-md-src="${src}"]`);
@@ -53,53 +51,98 @@ function loadCss(href) {
   document.head.appendChild(link);
 }
 
-/** 確保渲染用的函式庫都載好了（重複呼叫安全）。 */
-export function loadMarkdownLibs() {
-  if (libsPromise) return libsPromise;
-  loadCss(CDN.katexCss);
+function initMermaid() {
+  if (!window.mermaid) return;
+  window.mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "loose",
+    theme: "dark",
+    fontFamily: "var(--font-family)",
+    flowchart: {
+      curve: "basis",
+      nodeSpacing: 36,
+      rankSpacing: 48,
+      padding: 12,
+      useMaxWidth: false,
+      htmlLabels: true,
+    },
+    themeVariables: {
+      background: "#121212",
+      primaryColor: "#252525",
+      primaryTextColor: "#ffffff",
+      primaryBorderColor: "#8f8f8f",
+      secondaryColor: "#393939",
+      secondaryTextColor: "#ffffff",
+      secondaryBorderColor: "#666666",
+      tertiaryColor: "#121212",
+      tertiaryTextColor: "#ffffff",
+      tertiaryBorderColor: "#666666",
+      lineColor: "#a0a0a0",
+      textColor: "#ffffff",
+      titleColor: "#ffffff",
+      edgeLabelBackground: "#121212",
+      clusterBkg: "#252525",
+      clusterBorder: "#666666",
+      fontSize: "15px",
+    },
+  });
+}
+
+/**
+ * 這份 Markdown 真的需要哪些函式庫。
+ *
+ * 之前是每一頁都把五個全部載進來, 但 mermaid 一個就超過 1 MB, KaTeX 也有
+ * 280 KB —— 而站上多數頁面既沒有數學式也沒有流程圖, 等於白白下載、白白解析,
+ * 內容還得等它們跑完才出現。
+ */
+const FENCE = /^[ \t]*(```|~~~)/m;
+const MERMAID = /^[ \t]*(```|~~~)[ \t]*mermaid\b/im;
+/** $$…$$、$…$、\(…\)、\[…\] 任一種就算有數學式。 */
+const MATH = /\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\(|\\\[/;
+
+export function libsNeededFor(source) {
+  const text = String(source || "");
+  return {
+    code: FENCE.test(text),
+    math: MATH.test(text),
+    diagram: MERMAID.test(text),
+  };
+}
+
+/** 每個函式庫只載一次, 失敗才會重試。 */
+const jobs = new Map();
+function once(key, run) {
+  if (!jobs.has(key)) jobs.set(key, run().catch((err) => { jobs.delete(key); throw err; }));
+  return jobs.get(key);
+}
+
+/**
+ * 載入渲染用的函式庫（重複呼叫安全）。
+ * @param {string|{code?:boolean, math?:boolean, diagram?:boolean}} [need]
+ *        傳 Markdown 原始碼會自動判斷; 不傳就全部載（md2docs 需要全部）。
+ */
+export function loadMarkdownLibs(need) {
+  const want = typeof need === "string"
+    ? libsNeededFor(need)
+    : { code: true, math: true, diagram: true, ...(need || {}) };
+
+  const pending = [once("marked", () => loadScript(CDN.marked))];
   // highlight.js 的配色寫在 css/viewer.css, 全部走主題變數, 所以不載 CDN 主題。
-  libsPromise = (async () => {
-    await Promise.all([loadScript(CDN.marked), loadScript(CDN.hljs)]);
-    await loadScript(CDN.katex);
-    await loadScript(CDN.katexAuto);
-    await loadScript(CDN.mermaid);
-    if (window.mermaid) {
-      window.mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "loose",
-        theme: "dark",
-        fontFamily: "var(--font-family)",
-        flowchart: {
-          curve: "basis",
-          nodeSpacing: 36,
-          rankSpacing: 48,
-          padding: 12,
-          useMaxWidth: false,
-          htmlLabels: true,
-        },
-        themeVariables: {
-          background: "#121212",
-          primaryColor: "#252525",
-          primaryTextColor: "#ffffff",
-          primaryBorderColor: "#8f8f8f",
-          secondaryColor: "#393939",
-          secondaryTextColor: "#ffffff",
-          secondaryBorderColor: "#666666",
-          tertiaryColor: "#121212",
-          tertiaryTextColor: "#ffffff",
-          tertiaryBorderColor: "#666666",
-          lineColor: "#a0a0a0",
-          textColor: "#ffffff",
-          titleColor: "#ffffff",
-          edgeLabelBackground: "#121212",
-          clusterBkg: "#252525",
-          clusterBorder: "#666666",
-          fontSize: "15px",
-        },
-      });
-    }
-  })().catch((err) => { libsPromise = null; throw err; });
-  return libsPromise;
+  if (want.code) pending.push(once("hljs", () => loadScript(CDN.hljs)));
+  if (want.math) {
+    pending.push(once("katex", async () => {
+      loadCss(CDN.katexCss);
+      await loadScript(CDN.katex);
+      await loadScript(CDN.katexAuto);
+    }));
+  }
+  if (want.diagram) {
+    pending.push(once("mermaid", async () => {
+      await loadScript(CDN.mermaid);
+      initMermaid();
+    }));
+  }
+  return Promise.all(pending);
 }
 
 /** 改寫圖片路徑: 先套舊前綴對照, 其餘相對路徑補上基準資料夾。 */

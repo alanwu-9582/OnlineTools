@@ -97,9 +97,9 @@ export function mount(host, { options = {} } = {}) {
   const holeToggle = el("input", { type: "checkbox", class: "tool-check", checked: "checked", oninput: update });
 
   const bagFields = row(
-    field("袋寬 W（mm）", bagW, "正面的寬度"),
-    field("袋深 D（mm）", bagD, "側面的厚度"),
-    field("袋高 H（mm）", bagH, "完成後的高度"),
+    field("袋寬 W（mm）", bagW),
+    field("袋深 D（mm）", bagD),
+    field("袋高 H（mm）", bagH),
   );
   const itemFields = el("div", {},
     row(
@@ -108,19 +108,19 @@ export function mount(host, { options = {} } = {}) {
       field("物品高（mm）", itemH),
     ),
     row(
-      field("寬鬆量（mm）", ease, "長寬各留這麼多空間"),
-      field("袋口留高（mm）", headroom, "物品上方的空間"),
+      field("寬鬆量（mm）", ease, "長寬各留"),
+      field("袋口留高（mm）", headroom),
     ),
   );
 
   const paperFields = el("div", {},
     row(
-      field("常見尺寸", presetSelect, "選了會帶入橫放的長短邊"),
-      field("紙張寬（mm）", paperWInput, "繞著袋子一圈的方向"),
+      field("常見尺寸", presetSelect, "帶入橫放的長短邊"),
+      field("紙張寬（mm）", paperWInput, "繞一圈的方向"),
       field("紙張高（mm）", paperHInput),
       field("方向", swapButton),
     ),
-    row(field("袋身比例", ratioTabs, "側面厚度相對於正面寬度。整張紙都會用掉, 所以袋高不用選")),
+    row(field("袋身比例", ratioTabs, "整張紙都會用掉, 所以沒有袋高")),
   );
 
   const modeTabs = segmented(
@@ -286,9 +286,9 @@ export function mount(host, { options = {} } = {}) {
 
     subhead("紙張與折邊"),
     row(
-      field("黏合邊（mm）", glue, "捲成筒之後要黏的那一片"),
-      field("上緣折邊（mm）", hem, "袋口往內折的寬度"),
-      field("底部重疊（mm）", overlap, "底部兩片互相蓋住的量"),
+      field("黏合邊（mm）", glue),
+      field("上緣折邊（mm）", hem),
+      field("底部重疊（mm）", overlap),
     ),
     row(
       field("提把孔距（mm）", holeSpanInput, "留空 = 自動取袋寬的一半"),
@@ -304,8 +304,8 @@ export function mount(host, { options = {} } = {}) {
     netHost,
     buildLegend(),
     actions(download),
-    note("圖面朝上時看到的是紙袋的外側。除了兩條側面中線是谷折, 其餘折線都往後折。"),
-    note("畫線時用外圈那兩排「自左邊量／自上緣量」的累計數字 —— 一段一段接力量, 誤差會一路累積下去。下載的 SVG 標了毫米單位, 列印選「實際大小／100%」時圖面就是 1:1（含四周的標示, 所以印出來的紙會比裁切用的紙大一圈）。"),
+    note("圖面朝上是紙袋外側。兩條側面中線是谷折, 其餘往後折。"),
+    note("畫線用外圈的累計數字, 一段一段接力量會累積誤差。SVG 列印選「實際大小」就是 1:1, 含四周標示, 所以紙要比裁切尺寸大一圈。"),
 
     subhead("組裝步驟"),
     stepHost,
