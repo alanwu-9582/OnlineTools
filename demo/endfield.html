@@ -1,0 +1,556 @@
+<!doctype html>
+<!--
+  OnlineTools × general-endfieldui-rule 示範頁。
+  變體：強調色 Yellow #FFFA00（深色 #F3F057）／紙 #F4F4F2／切角 右下 8px
+        底紋 無／密度 標準／動效 標準（減少動態時全部關掉）
+  資料讀 ../data/entries.json 與 ../data/site.json，1A2B 的計算 import 自 ../js/tools/1a2b/solver.js，
+  所以要用本機伺服器開（node tools/serve.mjs 8788 → /demo/endfield.html），file:// 讀不到。
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>OnlineTools Endfield</title>
+<script>
+  try {
+    const t = localStorage.getItem('ot-ef-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    if (localStorage.getItem('ot-ef-side') === 'closed') document.documentElement.dataset.side = 'closed';
+  } catch {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,400..800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f4f4f2; --panel: #fff; --ink: #161616; --ink2: #5c5c5c; --ink3: #9a9a96;
+    --rule: #d9d9d6; --chip: #e4e4e0; --danger: #b3261e;
+    --signal: #fffa00; --on-signal: #161616; --trace: var(--ink);
+    --amber: #b7791f;
+    --side: #161616; --side-hover: #232323; --side-text: #b8b8b8; --side-dim: #8a8a8a; --side-tool: #2e2e2e;
+    --cut: 7px; --cut-btn: 8px; --h: 36px; --icon: 20px;
+    --side-w: 216px; --side-w-closed: 64px; --page-max: 1440px;
+    --sp-1: 6px; --sp-2: clamp(12px, 11px + .25vw, 14px); --sp-3: clamp(16px, 8px + 1.6vw, 28px);
+    --pad: clamp(14px, 10px + .6vw, 20px);
+    --snap: cubic-bezier(.16, 1, .3, 1); --mech: cubic-bezier(.7, 0, .2, 1);
+    --hatch: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--ink) 22%, transparent) 5px 6.5px);
+    --ui: 'Saira', 'Noto Sans TC', 'Microsoft JhengHei UI', 'PingFang TC', sans-serif;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --paper: #191919; --panel: #222; --ink: #ededed; --ink2: #a3a3a3; --ink3: #6a6a6a;
+    --rule: #353535; --chip: #2e2e2e; --danger: #ff8a7a; --signal: #f3f057; --trace: var(--signal); --amber: #f0b45a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --paper: #191919; --panel: #222; --ink: #ededed; --ink2: #a3a3a3; --ink3: #6a6a6a;
+      --rule: #353535; --chip: #2e2e2e; --danger: #ff8a7a; --signal: #f3f057; --trace: var(--signal); --amber: #f0b45a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  html, body { height: 100%; overflow: hidden; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--ui); }
+  button, input { font: inherit; color: inherit; }
+  a { color: inherit; }
+  .ic { width: var(--icon); height: var(--icon); flex: none; }
+  .num { font-stretch: 112%; font-variant-numeric: tabular-nums; }
+  .eyebrow { font-size: 11px; font-stretch: 125%; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+  .eyebrow::before { content: '// '; }
+  .eyebrow a { text-decoration: none; } .eyebrow a:hover { color: var(--ink); text-decoration: underline; }
+  .pair { display: grid; gap: 2px; margin: 0; }
+  .pair > b { font-size: clamp(22px, 17px + 1vw, 28px); font-weight: 800; line-height: 1.25; }
+  .muted { color: var(--ink2); } .small { font-size: 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat; }
+  ::-webkit-scrollbar-thumb { background: var(--ink3); }
+  ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+  .side::-webkit-scrollbar-track { background: none; }
+
+  .tri { position: fixed; inset: 0 0 auto 0; height: 3px; display: flex; z-index: 50; }
+  .tri i { flex: 1; } .tri i:nth-child(1) { background: #ff00f0; } .tri i:nth-child(2) { background: var(--signal); } .tri i:nth-child(3) { background: #00ffa2; }
+
+  /* ---------- 側欄 ---------- */
+  .shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); height: 100dvh; transition: grid-template-columns .28s var(--mech); }
+  :root[data-side='closed'] .shell { grid-template-columns: var(--side-w-closed) minmax(0, 1fr); }
+  .side { display: flex; flex-direction: column; overflow: hidden auto; background: var(--side); color: var(--side-text); padding: 17px 0 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 14px calc((var(--side-w-closed) - 36px) / 2); text-decoration: none; color: #ededed; white-space: nowrap; }
+  .seal { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--signal); color: var(--on-signal); font-weight: 900; font-size: 15px; font-stretch: 112%;
+    clip-path: polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%); }
+  .brand b { font-size: 15px; font-weight: 800; font-stretch: 125%; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; }
+  .group { margin: 12px 0 4px; padding-left: calc((var(--side-w-closed) - var(--icon)) / 2); font-size: 10px; font-weight: 600; font-stretch: 125%; letter-spacing: .14em; text-transform: uppercase; color: var(--side-dim); white-space: nowrap; }
+  .group::before { content: '// '; }
+  .side nav { display: grid; }
+  .side nav a { position: relative; display: grid; grid-template-columns: var(--icon) minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px;
+    padding: 4px calc(12px + var(--cut)) 4px calc((var(--side-w-closed) - var(--icon)) / 2); text-decoration: none; white-space: nowrap; user-select: none; }
+  .side nav a b { display: block; font-weight: 700; font-size: 14px; }
+  .side nav a small { display: block; font-size: 9px; font-stretch: 125%; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+  .side nav a .no { font-size: 10px; font-weight: 700; font-stretch: 125%; opacity: .55; font-variant-numeric: tabular-nums; }
+  .side nav a::after { content: ''; position: absolute; inset: auto 0 0 0; height: 3px; background: var(--signal); transform: scaleX(0); transform-origin: left; transition: transform .22s var(--mech); }
+  .side nav a:hover { background: var(--side-hover); color: #fff; }
+  .side nav a:not([aria-current]):hover::after { transform: none; }
+  .side nav a[aria-current] { background: var(--signal); color: var(--on-signal); clip-path: polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%); }
+  .side .foot { display: flex; gap: 8px; margin-top: auto; padding: 12px 0 0 calc((var(--side-w-closed) - var(--h)) / 2); }
+  :root[data-side='closed'] .brand b, :root[data-side='closed'] .side .label, :root[data-side='closed'] .side .no { display: none; }
+  :root[data-side='closed'] .group { visibility: hidden; height: 6px; margin: 6px 0 0; }
+  :root[data-side='closed'] .side nav a { grid-template-columns: var(--icon); padding-right: calc((var(--side-w-closed) - var(--icon)) / 2); }
+  :root[data-side='closed'] .side .foot { flex-direction: column-reverse; }
+
+  /* ---------- 頁 ---------- */
+  main { min-width: 0; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  section.block { display: none; min-height: 0; padding: var(--sp-3) max(clamp(16px, 4vw, 40px), (100% - var(--page-max)) / 2) var(--sp-2); }
+  section.block.is-active { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-3); }
+  section.block > header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--sp-2); }
+  .page-body { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-bottom: var(--sp-3); }
+  @media (prefers-reduced-motion: no-preference) { section.block.is-active > .page-body { animation: page-in .2s var(--snap); } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+  .status { display: flex; align-items: center; min-height: 30px; padding: 4px max(clamp(16px, 4vw, 40px), (100% - var(--page-max)) / 2); border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink2); }
+  .status > span + span::before { content: '│'; margin: 0 10px; color: var(--rule); }
+
+  .grid { display: grid; gap: var(--sp-3); align-items: start; }
+  .g-home { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .g-1a2b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stack > * { min-width: 0; }
+  @media (max-width: 1000px) { .g-home, .g-1a2b { grid-template-columns: minmax(0, 1fr); } }
+  .stack { display: grid; gap: var(--sp-3); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; }
+  .row > :is(.btn, .chip) { flex: 1 1 0; min-width: max-content; justify-content: center; }
+
+  .panel { position: relative; background: var(--panel); border: 1px solid var(--rule); padding: var(--pad); }
+  .panel::before { content: ''; position: absolute; left: -1px; top: -1px; height: 5px; width: max(44px, 14%); background: var(--ink); transition: width .28s var(--mech); }
+  .panel:hover::before, .panel:focus-within::before { width: calc(100% + 2px); }
+  .panel > h3 { display: flex; justify-content: space-between; align-items: end; gap: 8px; margin: 0 0 var(--sp-2); }
+  .panel > h3 .pair > b { font-size: 15px; font-weight: 700; }
+  .panel > h3 small { font-weight: 400; font-size: 12px; color: var(--ink2); }
+
+  /* ---------- 按鈕、篩選塊、標籤 ---------- */
+  .btn { --bg: var(--chip); --fg: var(--ink); position: relative; display: inline-flex; align-items: center; gap: 8px; height: var(--h); padding: 0 calc(14px + var(--cut-btn) / 2) 0 14px;
+    border: 0; background: var(--bg); color: var(--fg); font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; isolation: isolate; user-select: none; text-decoration: none;
+    clip-path: polygon(0 0,100% 0,100% calc(100% - var(--cut-btn)),calc(100% - var(--cut-btn)) 100%,0 100%); }
+  .btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--signal); transform: scaleX(0); transform-origin: left; transition: transform .22s var(--mech); }
+  .btn:hover::before { transform: none; }
+  .btn:hover { color: var(--on-signal); }
+  .btn:active { transform: translateY(1px); }
+  .btn.go { --bg: var(--ink); --fg: var(--panel); font-weight: 700; }
+  .btn.plain { --bg: transparent; } .btn.plain::before { background: var(--chip); } .btn.plain:hover { color: var(--ink); }
+  .btn.tool { width: var(--h); padding: 0; justify-content: center; }
+  .side .btn.tool { --bg: var(--side-tool); --fg: #ededed; }
+  .btn:disabled { --bg: var(--chip); --fg: var(--ink3); cursor: not-allowed; } .btn:disabled::before { display: none; }
+  .btn .ic { width: 16px; height: 16px; }
+  @media (hover: none) { .btn.go { --bg: var(--signal); --fg: var(--on-signal); } }
+
+  .chip { position: relative; isolation: isolate; display: inline-flex; gap: 6px; align-items: center; height: var(--h); padding: 0 calc(10px + var(--cut)) 0 10px; border: 0; background: var(--chip); cursor: pointer; user-select: none;
+    clip-path: polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%); }
+  .chip .n { font-stretch: 112%; color: var(--ink2); font-size: 12px; }
+  .chip[aria-pressed='true'] { background: var(--signal); font-weight: 700; }
+  .chip[aria-pressed='true']::before { content: ''; position: absolute; inset: 1.5px; z-index: -1; background: color-mix(in srgb, var(--signal) 26%, var(--panel));
+    clip-path: polygon(0 0,100% 0,100% calc(100% - var(--cut) + .9px),calc(100% - var(--cut) + .9px) 100%,0 100%); }
+  .chip:hover { box-shadow: inset 0 -2px 0 var(--trace); }
+  .tag { display: inline-block; padding: 2px calc(8px + var(--cut)) 2px 8px; background: var(--ink); color: var(--panel); font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; text-decoration: none;
+    clip-path: polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%); }
+  button.tag { border: 0; cursor: pointer; font-family: inherit; }
+  .tag:hover { background: var(--signal); color: var(--on-signal); }
+  .state { display: inline-block; padding: 0 8px; border: 1.5px solid var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 12%, var(--panel)); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .state.bg { --c: var(--ink3); border-style: dashed; background: none; color: var(--ink2); }
+  .state.amber { --c: var(--amber); }
+  .notice { display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px 12px; border: 1px solid var(--ink); background: var(--panel); }
+  .notice[hidden] { display: none; }
+  .notice::before { content: attr(data-flag); flex: none; padding: 0 6px; background: var(--signal); color: var(--on-signal); font-size: 12px; font-weight: 700; }
+
+  /* ---------- 輸入 ---------- */
+  .field-col { display: grid; gap: var(--sp-1); align-content: start; }
+  .field-col > span { font-size: 13px; font-weight: 600; }
+  .input { width: 100%; height: var(--h); padding: 6px 9px; border: 1px solid var(--rule); border-radius: 0; background: var(--panel); }
+  .input:hover { border-color: var(--ink2); }
+  .input:focus { outline: 2px solid var(--trace); outline-offset: -2px; border-color: var(--trace); }
+  .input[aria-invalid='true'] { outline: 2px solid var(--danger); outline-offset: -2px; border-color: var(--danger); }
+  .input.code { font-size: 20px; font-weight: 700; font-stretch: 125%; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+  @media (pointer: coarse) { .input, .search input { font-size: max(16px, 1em); } }
+  .search { display: flex; align-items: center; height: var(--h); border: 1px solid var(--rule); background: var(--panel); }
+  .search::before { content: '//'; padding: 0 4px 0 10px; color: var(--ink2); font-weight: 700; }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; padding: 0 8px; }
+  .search:focus-within { box-shadow: inset 0 -2px 0 var(--trace); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--ink); background: var(--panel); }
+  .seg button { position: relative; min-height: calc(var(--h) - 2px); padding: 0 12px; border: 0; background: none; cursor: pointer; font-weight: 500; font-stretch: 112%; }
+  .seg button + button::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--rule); }
+  .seg button:hover { background: var(--chip); }
+  .seg button[aria-checked='true'] { background: var(--ink); color: var(--panel); font-weight: 700; }
+  .seg button[aria-checked='true']::before, .seg button[aria-checked='true'] + button::before { display: none; }
+  .stepper { display: grid; grid-template-columns: var(--h) minmax(0, 1fr) var(--h); gap: 4px; }
+  .stepper input { text-align: center; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  .form { display: grid; gap: var(--sp-2); }
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+  .actions { display: flex; gap: var(--sp-1); } .actions > .btn { flex: 1 1 0; justify-content: center; }
+
+  /* ---------- 資料 ---------- */
+  .figs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-3); }
+  .figs > a, .figs > div { display: grid; text-decoration: none; }
+  .figs b { font-size: clamp(28px, 16px + 2vw, 44px); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; justify-self: start;
+    background: linear-gradient(var(--signal), var(--signal)) left / 0% 100% no-repeat; transition: background-size .22s var(--mech); }
+  .figs > a:is(:hover, :focus-visible) b { background-size: 100% 100%; color: var(--on-signal); }
+  .figs span { font-size: 12px; color: var(--ink2); }
+  .records { list-style: none; margin: 0; padding: 0; }
+  .records a, .records .rec { display: grid; grid-template-columns: 4.5em 6.5em minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--rule); text-decoration: none;
+    transition: padding .28s var(--snap), background .15s; }
+  .records a:hover { padding-left: 12px; background: var(--paper); box-shadow: inset 4px 0 0 var(--trace); }
+  .records .title { display: grid; min-width: 0; }
+  .records .title b { font-weight: 700; }
+  .records .title span { font-size: 12.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .records .date { font-size: 12.5px; color: var(--ink2); }
+  .ledger { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-1); }
+  .ledger li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+  .ledger a { text-decoration: none; } .ledger a:hover { text-decoration: underline; }
+  .bar { height: 8px; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; margin-top: 4px; }
+  .bar i { background: var(--chip); } .bar i.on { background: var(--ink); }
+  .empty { display: grid; justify-items: center; align-content: center; gap: var(--sp-1); padding: 28px 16px; text-align: center; background: var(--hatch); border: 1px solid var(--rule); }
+  .empty b, .empty p { margin: 0; padding: 2px 8px; background: var(--paper); }
+  .empty p { color: var(--ink2); font-size: 13px; }
+
+  /* 1A2B 熱度表：比例越高墨色越深；排除＝斜線紋；確定＝墨色實心 */
+  .heat-wrap { overflow-x: auto; }
+  table.heat { width: 100%; border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; font-stretch: 112%; }
+  .heat th { padding: 2px 6px; font-size: 11px; font-stretch: 125%; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); font-weight: 600; white-space: nowrap; }
+  .heat tbody th { font-size: 15px; color: var(--ink); letter-spacing: 0; }
+  .heat td { height: 30px; min-width: 46px; text-align: center; font-size: 12px; font-weight: 600;
+    background: color-mix(in srgb, var(--ink) calc(var(--r) * 55%), var(--paper)); color: var(--ink); }
+  .heat td.dark { color: var(--panel); }
+  .heat td.out { background: var(--hatch); color: transparent; }
+  .heat td.sure { background: var(--ink); color: var(--panel); font-weight: 800; }
+  .heat .any { border-left: 6px solid transparent; background-clip: padding-box; }
+  .picks { display: grid; gap: var(--sp-1); }
+  .pick { height: auto; min-height: 56px; justify-content: space-between; padding-top: 8px; padding-bottom: 8px; }
+  .pick .code { font-size: 22px; font-weight: 800; font-stretch: 125%; letter-spacing: .25em; }
+  .pick .state { color: var(--ink); }
+  .pick .meta { display: grid; justify-items: end; font-size: 12px; font-weight: 500; line-height: 1.4; }
+  .cands { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+  .cands .tag { letter-spacing: .12em; }
+
+  /* ---------- 長窄介面 ---------- */
+  @media (max-width: 720px) {
+    :root { --h: 44px; }
+    .shell, :root[data-side] .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    main { height: auto; min-height: 0; }
+    .side { flex-direction: row; align-items: center; gap: 8px; overflow: visible; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; position: relative; z-index: 40; }
+    .brand { flex: 1; padding: 0; } .brand b { display: block !important; }
+    .navs { position: absolute; left: 0; right: 0; top: 100%; background: var(--side); padding: 4px 0 12px; clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path .28s var(--mech), visibility 0s .28s; }
+    :root[data-menu='open'] .navs { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path .28s var(--mech); }
+    .group { visibility: visible !important; height: auto !important; padding-left: 20px; }
+    .side nav a { grid-template-columns: var(--icon) minmax(0, 1fr) auto !important; min-height: 52px; padding: 4px calc(20px + var(--cut)) 4px 20px !important; }
+    .side .label, .side .no { display: block !important; }
+    .side .foot { margin: 0; padding: 0; flex-direction: row !important; }
+    #side-toggle { display: none; } #menu-toggle { display: inline-flex !important; }
+    section.block { padding: var(--sp-3) 16px var(--sp-2); }
+    .status > span:not(:first-child) { display: none; }
+    .records a, .records .rec { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+    .records a > .title { grid-column: 1 / -1; grid-row: 2; }
+    .input { font-size: 16px; }
+  }
+  #menu-toggle { display: none; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><path d="M13 5h4v4h-4zM7 15h4v4H7z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M5 3.5h14v17H5z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M3.5 4.5h17v15h-17zM9 4.5v15"/><path d="M16 9l-3 3 3 3"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M3.5 4.5h17v15h-17zM9 4.5v15"/><path d="M13 9l3 3-3 3"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M12 3.5a8.5 8.5 0 1 0 0 17z" fill="currentColor"/><path d="M12 3.5a8.5 8.5 0 1 1 0 17"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5h2v2H4zM4 11h2v2H4zM4 17h2v2H4z"/></symbol>
+</svg>
+<div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="shell">
+  <aside class="side" aria-label="頁面">
+    <a class="brand" href="#home"><span class="seal" aria-hidden="true">OT</span><b>OnlineTools</b></a>
+    <div class="navs" id="navs">
+      <p class="group">Site</p>
+      <nav>
+        <a href="#home" data-page="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="label"><b>首頁</b><small>Home</small></span><span class="no">01</span></a>
+        <a href="#tools" data-page="tools"><svg class="ic" aria-hidden="true"><use href="#i-tool"/></svg><span class="label"><b>工具</b><small>Tools</small></span><span class="no">02</span></a>
+        <a href="#docs" data-page="docs"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span class="label"><b>文檔</b><small>Docs</small></span><span class="no">03</span></a>
+      </nav>
+    </div>
+    <div class="foot">
+      <button class="btn tool" type="button" id="side-toggle" aria-label="收合側邊欄" title="收合側邊欄"><svg class="ic" aria-hidden="true"><use href="#i-collapse"/></svg></button>
+      <button class="btn tool" type="button" id="theme-toggle" aria-label="切換深淺色" title="切換深淺色"><svg class="ic" aria-hidden="true"><use href="#i-theme"/></svg></button>
+      <button class="btn tool" type="button" id="menu-toggle" aria-label="頁面清單" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- 01 首頁 -->
+    <section class="block" id="home" data-no="01">
+      <header><h2 class="pair" tabindex="-1"><span class="eyebrow">Home</span><b>首頁</b></h2><span class="small muted num" id="home-meta"></span></header>
+      <div class="page-body">
+        <div class="grid g-home">
+          <div class="stack">
+            <section class="panel">
+              <h3><span class="pair"><span class="eyebrow">Index</span><b>收錄</b></span></h3>
+              <div class="figs" id="home-figs"></div>
+            </section>
+            <section class="panel">
+              <h3><span class="pair"><span class="eyebrow">Recently updated</span><b>最近更新</b></span><small><a href="#tools">全部工具</a></small></h3>
+              <ul class="records" id="home-recent"></ul>
+            </section>
+          </div>
+          <section class="panel">
+            <h3><span class="pair"><span class="eyebrow">Categories</span><b>分類</b></span></h3>
+            <ul class="ledger" id="home-cats"></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 工具 -->
+    <section class="block" id="tools" data-no="02">
+      <header><h2 class="pair" tabindex="-1"><span class="eyebrow">Tools</span><b>工具</b></h2>
+        <label class="search" style="width:min(100%, 20rem)"><span class="sr">搜尋工具</span><input type="search" id="tool-q" placeholder="搜尋" /></label></header>
+      <div class="page-body stack" style="align-content:start">
+        <div class="row" id="tool-chips" role="group" aria-label="分類"></div>
+        <ul class="records" id="tool-list"></ul>
+      </div>
+    </section>
+
+    <!-- 03 文檔 -->
+    <section class="block" id="docs" data-no="03">
+      <header><h2 class="pair" tabindex="-1"><span class="eyebrow">Docs</span><b>文檔</b></h2></header>
+      <div class="page-body"><ul class="records" id="doc-list"></ul></div>
+    </section>
+
+    <!-- 工具頁：1A2B（不在導航上，導航標示「工具」） -->
+    <section class="block" id="1a2b" data-no="02" data-parent="tools">
+      <header>
+        <h2 class="pair" tabindex="-1"><span class="eyebrow"><a href="#tools">Tools</a> / 1A2B</span><b>1A2B 猜數字助手</b></h2>
+        <button class="btn plain" type="button" id="ab-reset"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>重來</button>
+      </header>
+      <div class="page-body">
+        <div class="grid g-1a2b">
+          <div class="stack">
+            <section class="panel">
+              <h3><span class="pair"><span class="eyebrow">Record</span><b>輸入紀錄</b></span></h3>
+              <form class="form" id="ab-form" novalidate>
+                <div class="field-col"><span id="len-l">位數</span>
+                  <div class="seg" role="radiogroup" aria-labelledby="len-l" id="ab-len"></div></div>
+                <label class="field-col"><span>猜的數字</span><input class="input code" id="ab-guess" inputmode="numeric" autocomplete="off" /></label>
+                <div class="cols-2">
+                  <div class="field-col"><span id="a-l">A　位置對</span><div class="stepper" data-for="a">
+                    <button class="btn tool" type="button" data-d="-1" aria-label="A 減一"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                    <input class="input" id="ab-a" type="number" min="0" value="0" aria-labelledby="a-l" />
+                    <button class="btn tool" type="button" data-d="1" aria-label="A 加一"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div></div>
+                  <div class="field-col"><span id="b-l">B　數字對、位置錯</span><div class="stepper" data-for="b">
+                    <button class="btn tool" type="button" data-d="-1" aria-label="B 減一"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                    <input class="input" id="ab-b" type="number" min="0" value="0" aria-labelledby="b-l" />
+                    <button class="btn tool" type="button" data-d="1" aria-label="B 加一"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div></div>
+                </div>
+                <p class="notice" data-flag="注意" id="ab-err" hidden></p>
+                <div class="actions"><button class="btn go" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>加入</button></div>
+              </form>
+            </section>
+            <section class="panel">
+              <h3><span class="pair"><span class="eyebrow">History</span><b>紀錄</b></span><small class="num" id="ab-count"></small></h3>
+              <div id="ab-history"></div>
+            </section>
+          </div>
+          <div class="stack">
+            <section class="panel">
+              <h3><span class="pair"><span class="eyebrow">Next guess</span><b>建議下一手</b></span></h3>
+              <div id="ab-suggest"></div>
+            </section>
+            <section class="panel">
+              <h3><span class="pair"><span class="eyebrow">Remaining</span><b>剩餘可能</b></span></h3>
+              <div class="figs" style="margin-bottom:var(--sp-2)"><div><b id="ab-left">0</b><span id="ab-total"></span></div></div>
+              <div class="heat-wrap" id="ab-heat"></div>
+              <div id="ab-cands" style="margin-top:var(--sp-2)"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="status"><span id="st-page"></span><span id="st-theme"></span><span>資料 <span class="num" id="st-count">0</span> 筆</span></footer>
+  </main>
+</div>
+
+<script type="module">
+import { allCodes, filterCodes, suggest } from '../js/tools/1a2b/solver.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const ic = (id) => `<svg class="ic" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const root = document.documentElement;
+const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+
+/* ---------- 主題與側欄 ---------- */
+const THEMES = [[null, '跟隨系統', 'theme'], ['light', '淺色', 'sun'], ['dark', '深色', 'moon']];
+function paintTheme() {
+  const [, label, icon] = THEMES.find(([v]) => (root.dataset.theme || null) === v);
+  $('#theme-toggle use').setAttribute('href', `#i-${icon}`);
+  $('#theme-toggle').title = `主題：${label}`;
+  $('#st-theme').textContent = label;
+}
+$('#theme-toggle').onclick = () => {
+  const i = THEMES.findIndex(([v]) => (root.dataset.theme || null) === v);
+  const next = THEMES[(i + 1) % 3][0];
+  next ? (root.dataset.theme = next) : delete root.dataset.theme;
+  store('ot-ef-theme', next);
+  paintTheme();
+};
+$('#side-toggle').onclick = () => {
+  const closed = root.dataset.side !== 'closed';
+  closed ? (root.dataset.side = 'closed') : delete root.dataset.side;
+  store('ot-ef-side', closed ? 'closed' : null);
+  $('#side-toggle use').setAttribute('href', closed ? '#i-expand' : '#i-collapse');
+  $('#side-toggle').setAttribute('aria-label', closed ? '展開側邊欄' : '收合側邊欄');
+};
+if (root.dataset.side === 'closed') $('#side-toggle use').setAttribute('href', '#i-expand');
+const setMenu = (open) => { open ? (root.dataset.menu = 'open') : delete root.dataset.menu; $('#menu-toggle').setAttribute('aria-expanded', open); };
+$('#menu-toggle').onclick = () => setMenu(root.dataset.menu !== 'open');
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+paintTheme();
+
+/* ---------- 多頁 ---------- */
+const PAGES = { home: '首頁', tools: '工具', docs: '文檔', '1a2b': '1A2B 猜數字助手' };
+function route() {
+  const id = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+  const page = document.getElementById(id);
+  document.querySelectorAll('section.block').forEach((s) => s.classList.toggle('is-active', s === page));
+  const navId = page.dataset.parent || id;
+  document.querySelectorAll('.side nav a').forEach((a) => a.dataset.page === navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#st-page').textContent = `${page.dataset.no} / 03　${PAGES[id]}`;
+  document.title = `${PAGES[id]} · OnlineTools`;
+  setMenu(false);
+  page.querySelector('h2').focus({ preventScroll: true });
+}
+addEventListener('hashchange', route);
+
+/* ---------- 資料 ---------- */
+const [{ entries }, site] = await Promise.all(['../data/entries.json', '../data/site.json'].map((u) => fetch(u).then((r) => r.json())));
+const cats = site.categories;
+const tools = entries.filter((e) => e.type === 'tool');
+const docs = entries.filter((e) => e.type === 'doc');
+const byUpdate = [...entries].sort((a, b) => b.updatedDate.localeCompare(a.updatedDate));
+const dot = (d) => d.replaceAll('/', '.');
+// 站內只有 1A2B 做成了示範頁，其他連回原網站
+const href = (e) => (PAGES[e.id] ? `#${e.id}` : `../#/entry?id=${encodeURIComponent(e.id)}&from=${e.type}`);
+const rec = (e, i) => `<li><a href="${href(e)}"><span class="tag">No.${String(i + 1).padStart(2, '0')}</span>
+  <span class="date num">${dot(e.updatedDate)}</span>
+  <span class="title"><b>${esc(e.title)}</b><span>${esc(e.description || '')}</span></span>
+  <span class="state">${esc(cats[e.category]?.label || e.category)}</span></a></li>`;
+$('#st-count').textContent = entries.length;
+
+$('#home-meta').textContent = `最後更新 ${dot(byUpdate[0].updatedDate)}`;
+$('#home-figs').innerHTML = `<a href="#tools"><b>${tools.length}</b><span>工具</span></a><a href="#docs"><b>${docs.length}</b><span>文檔</span></a>`
+  + `<div><b>${new Set(entries.map((e) => e.category)).size}</b><span>使用中的分類</span></div>`;
+$('#home-recent').innerHTML = byUpdate.slice(0, 5).map(rec).join('');
+const catCount = Object.keys(cats).map((k) => [k, entries.filter((e) => e.category === k).length]);
+$('#home-cats').innerHTML = catCount.map(([k, n]) => `<li><span>${esc(cats[k].label)}</span><span class="num">${n}</span></li>`
+  + `<li><div class="bar" style="--n:${entries.length};width:100%">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(entries.length - n)}</div></li>`).join('');
+
+let filterCat = null;
+function paintTools() {
+  const q = $('#tool-q').value.trim().toLowerCase();
+  const list = tools.filter((e) => (!filterCat || e.category === filterCat) && (!q || `${e.title} ${e.description}`.toLowerCase().includes(q)));
+  $('#tool-list').innerHTML = list.length ? list.map(rec).join('')
+    : '<li class="empty"><b>沒有符合的工具</b><p>換個關鍵字，或取消分類篩選。</p></li>';
+  document.querySelectorAll('#tool-chips .chip').forEach((c) => c.setAttribute('aria-pressed', c.dataset.cat === (filterCat || '')));
+}
+const usedCats = [...new Set(tools.map((e) => e.category))];
+$('#tool-chips').innerHTML = `<button class="chip" type="button" data-cat="">全部 <span class="n">${tools.length}</span></button>`
+  + usedCats.map((k) => `<button class="chip" type="button" data-cat="${k}">${esc(cats[k].label)} <span class="n">${tools.filter((e) => e.category === k).length}</span></button>`).join('');
+$('#tool-chips').onclick = (e) => { const c = e.target.closest('.chip'); if (!c) return; filterCat = c.dataset.cat || null; paintTools(); };
+$('#tool-q').oninput = paintTools;
+paintTools();
+$('#doc-list').innerHTML = docs.map(rec).join('');
+
+/* ---------- 1A2B ---------- */
+let n = 4, codes = allCodes(n), history = [];
+const guessIn = $('#ab-guess'), aIn = $('#ab-a'), bIn = $('#ab-b'), err = $('#ab-err');
+$('#ab-len').innerHTML = [3, 4, 5, 6].map((v) => `<button type="button" role="radio" aria-checked="${v === n}" data-v="${v}">${v} 位</button>`).join('');
+$('#ab-len').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  n = +b.dataset.v; codes = allCodes(n); history = [];
+  $('#ab-len').querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
+  paint();
+};
+document.querySelectorAll('.stepper').forEach((s) => s.onclick = (e) => {
+  const b = e.target.closest('button[data-d]'); if (!b) return;
+  const input = s.querySelector('input');
+  input.value = Math.max(0, Math.min(n, (+input.value || 0) + +b.dataset.d));
+});
+const fail = (msg) => { err.textContent = msg; err.hidden = false; guessIn.setAttribute('aria-invalid', 'true'); };
+$('#ab-form').onsubmit = (e) => {
+  e.preventDefault();
+  const guess = guessIn.value.trim(), a = +aIn.value, b = +bIn.value;
+  if (!new RegExp(`^\\d{${n}}$`).test(guess)) return fail(`請輸入 ${n} 個數字。`);
+  if (new Set(guess).size !== n) return fail('數字不能重複。');
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a + b > n) return fail(`A 加 B 要介於 0 到 ${n}。`);
+  err.hidden = true; guessIn.removeAttribute('aria-invalid');
+  history.push({ guess, a, b });
+  guessIn.value = ''; aIn.value = 0; bIn.value = 0; guessIn.focus();
+  paint();
+};
+$('#ab-reset').onclick = () => { history = []; err.hidden = true; paint(); };
+const use = (g) => { guessIn.value = g; aIn.focus(); aIn.select(); };
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-use]'); if (g) use(g.dataset.use); });
+
+function paint() {
+  guessIn.maxLength = n; guessIn.placeholder = '0123456789'.slice(0, n);
+  const cands = filterCodes(codes, history);
+
+  $('#ab-count').textContent = history.length ? `${history.length} 筆` : '';
+  $('#ab-history').innerHTML = history.length
+    ? `<ul class="records">${history.map((h, i) => `<li class="rec" style="grid-template-columns:4.5em minmax(0,1fr) auto auto">
+        <span class="tag">No.${String(i + 1).padStart(2, '0')}</span>
+        <b class="num" style="font-size:18px;letter-spacing:.25em">${h.guess}</b>
+        <span class="state num">${h.a}A${h.b}B</span>
+        <button class="btn tool plain" type="button" data-del="${i}" aria-label="刪除第 ${i + 1} 筆">${ic('close')}</button></li>`).join('')}</ul>`
+    : '<div class="empty"><b>還沒有紀錄</b><p>先猜一組數字，把對方回的幾 A 幾 B 填進來。</p></div>';
+  $('#ab-history').querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { history.splice(+b.dataset.del, 1); paint(); });
+
+  $('#ab-left').textContent = cands.length.toLocaleString();
+  $('#ab-left').style.background = cands.length ? '' : 'none';
+  $('#ab-total').textContent = `剩下的可能，共 ${codes.length.toLocaleString()} 種`;
+
+  // 熱度表
+  const count = Array.from({ length: 10 }, () => new Array(n + 1).fill(0));
+  for (const c of cands) for (let p = 0; p < n; p++) { count[c[p]][p]++; count[c[p]][n]++; }
+  const tot = cands.length || 1;
+  $('#ab-heat').innerHTML = `<table class="heat"><thead><tr><th></th>${Array.from({ length: n }, (_, p) => `<th>第 ${p + 1} 位</th>`).join('')}<th class="any">有出現</th></tr></thead><tbody>`
+    + count.map((line, d) => `<tr><th>${d}</th>${line.map((x, p) => {
+      const r = cands.length ? x / tot : 0, pct = Math.round(r * 100);
+      const cls = [p === n ? 'any' : '', r === 0 ? 'out' : r === 1 ? 'sure' : r > .6 ? 'dark' : ''].join(' ');
+      return `<td class="${cls}" style="--r:${r.toFixed(3)}" title="${d} ${p === n ? '在答案裡' : `在第 ${p + 1} 位`}：${x} 種">${r === 0 ? '<span class="sr">排除</span>' : `${pct}%`}</td>`;
+    }).join('')}</tr>`).join('') + '</tbody></table>';
+
+  $('#ab-cands').innerHTML = cands.length && cands.length <= 60
+    ? `<div class="cands" aria-label="剩下的可能">${cands.map((c) => `<button class="tag" type="button" data-use="${c}">${c}</button>`).join('')}</div>` : '';
+
+  // 建議
+  const box = $('#ab-suggest');
+  if (!cands.length) { box.innerHTML = '<p class="notice" data-flag="注意">沒有任何組合符合全部紀錄，應該有一筆填錯了。刪掉可疑的那一筆再看看。</p>'; return; }
+  if (!history.length) { box.innerHTML = `<div class="empty"><b>第一手怎麼猜都一樣</b><p>直接猜 ${'0123456789'.slice(0, n)}。</p></div>`; return; }
+  const best = suggest(cands, codes);
+  if (!best) { box.innerHTML = '<div class="empty"><b>可能還太多</b><p>再猜一兩次就會出現建議。</p></div>'; return; }
+  box.innerHTML = `<div class="picks">${best.map((s, i) => `<button class="btn pick ${i ? '' : 'go'}" type="button" data-use="${s.guess}">
+      <span class="code num">${s.guess}</span>
+      <span class="meta"><span class="state ${s.possible ? '' : 'bg'}">${s.possible ? '可能是答案' : '用來排除'}</span><span>猜完平均剩 ${s.expected.toFixed(1)} 種</span></span></button>`).join('')}</div>`;
+}
+paint();
+route();
+</script>
+</body>
+</html>

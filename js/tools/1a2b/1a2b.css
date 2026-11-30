@@ -1,0 +1,72 @@
+/* js/tools/1a2b/1a2b.css — 1A2B 猜數字助手。 */
+
+.ab-empty { font-size: var(--text-supporting); color: var(--text-dim); margin: 0; }
+.ab-warn { font-size: var(--text-supporting); color: var(--critical, var(--cffy-theme-danger-a0)); margin: 0; }
+.ab-code { font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.15em; }
+
+/* ---------- 紀錄 ---------- */
+.ab-history { display: flex; flex-direction: column; gap: 4px; }
+.ab-hrow {
+  display: flex; align-items: center; gap: 12px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg-alt);
+}
+.ab-hnum { width: 2ch; color: var(--text-dim); font-size: var(--text-supporting); }
+.ab-ab { font-family: var(--font-mono); color: var(--cffy-theme-info-a0); }
+.ab-x {
+  margin-left: auto;
+  font: inherit; font-size: 16px; line-height: 1;
+  min-width: 32px; min-height: 32px;
+  border: none; border-radius: var(--radius-xs);
+  background: none; color: var(--text-muted); cursor: pointer;
+}
+.ab-x:hover { color: var(--cffy-theme-danger-a0); background: var(--card-bg); }
+.ab-x:focus-visible, .ab-chip:focus-visible, .ab-pick:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+
+/* ---------- 建議 ---------- */
+.ab-suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-pick {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 14px;
+  font: inherit; color: var(--text); text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card-bg-alt);
+  cursor: pointer;
+}
+.ab-pick .ab-code { font-size: 20px; }
+.ab-pick.is-top { border-color: var(--cffy-theme-success-a0); background: rgba(var(--rgb-success), 0.1); }
+.ab-pick:hover { border-color: var(--text-muted); }
+.ab-pick-meta { font-size: var(--text-caption); color: var(--text-muted); line-height: 1.4; }
+
+/* ---------- 熱度表 ---------- */
+.ab-summary { font-size: var(--text-supporting); color: var(--text-muted); }
+.ab-summary strong { font-size: var(--text-section); color: var(--text); }
+.ab-summary.is-bad strong { color: var(--cffy-theme-danger-a0); }
+.ab-heat-wrap { overflow-x: auto; }
+.ab-heat { border-collapse: separate; border-spacing: 3px; font-size: var(--text-caption); }
+.ab-heat th { color: var(--text-muted); font-weight: 600; padding: 2px 6px; white-space: nowrap; }
+.ab-heat tbody th { font-family: var(--font-mono); font-size: var(--text-body); color: var(--text); }
+.ab-heat td {
+  min-width: 52px; padding: 6px 4px;
+  text-align: center; font-family: var(--font-mono);
+  border-radius: var(--radius-xs);
+  background: rgba(var(--rgb-info), calc(0.06 + var(--r) * 0.6));
+  color: var(--text);
+}
+.ab-heat td.ab-any { background: rgba(var(--rgb-warning), calc(0.06 + var(--r) * 0.6)); }
+.ab-heat th.ab-any { padding-left: 14px; }
+.ab-heat td.is-out { background: transparent; color: var(--text-dim); opacity: 0.5; }
+.ab-heat td.is-sure { outline: 2px solid var(--cffy-theme-success-a0); outline-offset: -2px; font-weight: 700; }
+
+/* ---------- 候選 ---------- */
+.ab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ab-chip {
+  font: inherit; font-family: var(--font-mono); letter-spacing: 0.1em;
+  padding: 4px 10px;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--card-bg-alt); color: var(--text); cursor: pointer;
+}
+.ab-chip:hover { border-color: var(--text-muted); }

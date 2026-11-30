@@ -1,20 +1,20 @@
 {
   "entries": [
     {
-      "id": "framing",
+      "id": "1a2b",
       "type": "tool",
-      "title": "構圖相機",
-      "description": "把構圖參考線疊在即時畫面上, 選好比例直接拍",
-      "path": "content/tools/framing.md",
-      "category": "design",
+      "title": "1A2B 猜數字助手",
+      "description": "輸入每次猜的數字跟幾 A 幾 B, 列出剩下的可能並建議下一手",
+      "path": "content/tools/1a2b.md",
+      "category": "life",
       "tags": [
-        "image"
+        "math"
       ],
       "tools": [
-        "framing"
+        "1a2b"
       ],
-      "publishedDate": "2026/10/02",
-      "updatedDate": "2026/10/02",
+      "publishedDate": "2026/11/27",
+      "updatedDate": "2026/11/27",
       "readingMinutes": 1
     },
     {
@@ -32,7 +32,7 @@
       ],
       "publishedDate": "2026/09/12",
       "updatedDate": "2026/09/13",
-      "readingMinutes": 3
+      "readingMinutes": 2
     },
     {
       "id": "split-bill",
@@ -65,7 +65,7 @@
         "ig-template"
       ],
       "publishedDate": "2026/08/29",
-      "updatedDate": "2026/09/07",
+      "updatedDate": "2026/10/02",
       "readingMinutes": 4
     },
     {

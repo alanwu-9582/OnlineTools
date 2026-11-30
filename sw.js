@@ -14,7 +14,7 @@
 // 都要記得把版本號往上加。現在版本號是檔案內容的雜湊, 改了就自動換。
 
 /* build:precache:start */
-const CACHE_VERSION = "onlinetools-d7761218c63b";
+const CACHE_VERSION = "onlinetools-e0c107df1d91";
 const SHELL = [
   "./",
   "index.html",
@@ -37,10 +37,9 @@ const SHELL = [
   "js/pages/links.js",
   "js/pages/not-found.js",
   "js/services/data-service.js",
-  "js/tools/framing/camera.js",
-  "js/tools/framing/framing.css",
-  "js/tools/framing/guides.js",
-  "js/tools/framing/index.js",
+  "js/tools/1a2b/1a2b.css",
+  "js/tools/1a2b/index.js",
+  "js/tools/1a2b/solver.js",
   "js/tools/ig-template/bundle.js",
   "js/tools/ig-template/color.js",
   "js/tools/ig-template/editor.js",
