@@ -14,7 +14,7 @@
 // 都要記得把版本號往上加。現在版本號是檔案內容的雜湊, 改了就自動換。
 
 /* build:precache:start */
-const CACHE_VERSION = "onlinetools-e0c107df1d91";
+const CACHE_VERSION = "onlinetools-dae43397dd1b";
 const SHELL = [
   "./",
   "index.html",

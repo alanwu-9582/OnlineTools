@@ -13,6 +13,14 @@
   border-radius: var(--radius-sm);
   background: var(--card-bg-alt);
 }
+.ab-hrow.is-current { border-color: var(--interactive); background: var(--surface-selected); }
+.ab-hrow.is-later { opacity: 0.55; }
+.ab-hpick {
+  flex: 1; display: flex; align-items: center; gap: 12px; min-height: 32px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.ab-hpick:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.ab-viewing { color: var(--warning); }
 .ab-hnum { width: 2ch; color: var(--text-dim); font-size: var(--text-supporting); }
 .ab-ab { font-family: var(--font-mono); color: var(--cffy-theme-info-a0); }
 .ab-x {
@@ -60,6 +68,17 @@
 .ab-heat th.ab-any { padding-left: 14px; }
 .ab-heat td.is-out { background: transparent; color: var(--text-dim); opacity: 0.5; }
 .ab-heat td.is-sure { outline: 2px solid var(--cffy-theme-success-a0); outline-offset: -2px; font-weight: 700; }
+
+.ab-heat td.is-mark { background: transparent; font-size: 15px; }
+.ab-heat td.is-yes { outline: 2px solid var(--cffy-theme-success-a0); outline-offset: -2px; font-weight: 700; }
+.ab-heat td.is-maybe { background: rgba(var(--rgb-info), 0.12); }
+.ab-heat td.is-no { color: var(--text-dim); opacity: 0.5; }
+.ab-legend { margin: 6px 0 0; font-size: var(--text-caption); color: var(--text-muted); }
+.ab-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.ab-group {
+  padding: 4px 10px; font-size: var(--text-supporting);
+  border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--card-bg-alt);
+}
 
 /* ---------- 候選 ---------- */
 .ab-chips { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -31,6 +31,48 @@ export function filterCodes(codes, history) {
   }));
 }
 
+/**
+ * count[d][p] = 候選裡數字 d 在第 p 位的有幾種；count[d][n] = d 出現在任何位置的有幾種。
+ * 比例模式除以候選數；記號模式只看是 0（不會）、全部（一定在）還是中間（可能）。
+ */
+export function positionCounts(cands, n) {
+  const count = Array.from({ length: 10 }, () => new Array(n + 1).fill(0));
+  for (const c of cands) {
+    for (let p = 0; p < n; p++) { count[c[p]][p]++; count[c[p]][n]++; }
+  }
+  return count;
+}
+
+/** 把 count 換成記號: "yes" 一定在、"maybe" 可能、"no" 不會。 */
+export function markOf(x, total) {
+  return x === 0 ? "no" : x === total ? "yes" : "maybe";
+}
+
+/**
+ * 還沒確定的數字裡, 哪幾個一組「剛好有 k 個在答案裡」。
+ * 組的來源: 每次猜的數字、從沒猜過的數字; 先扣掉已經確定有／沒有的數字,
+ * 只留下所有候選都同意 k 是多少、而且 k 不是 0 也不是全部（那樣就已經確定了）的組。
+ */
+export function digitGroups(cands, history) {
+  if (!cands.length) return [];
+  const unknown = (d) => cands.some((c) => c.includes(d)) && !cands.every((c) => c.includes(d));
+  const all = "0123456789".split("");
+  const guessed = new Set(history.flatMap((h) => [...h.guess]));
+  const sources = [...history.map((h) => [...h.guess]), all.filter((d) => !guessed.has(d))];
+  const seen = new Set();
+  const out = [];
+  for (const src of sources) {
+    const digits = src.filter(unknown).sort();
+    const key = digits.join("");
+    if (digits.length < 2 || seen.has(key)) continue;
+    seen.add(key);
+    const k = digits.filter((d) => cands[0].includes(d)).length;
+    if (k === 0 || k === digits.length) continue;
+    if (cands.every((c) => digits.filter((d) => c.includes(d)).length === k)) out.push({ digits, k });
+  }
+  return out;
+}
+
 // 每次比對 = 組合數 × 候選數, 超過這個量就不算, 免得卡住畫面。
 const BUDGET = 2.6e7;
 
